@@ -6,7 +6,7 @@ Project source: `~/code/bgremove-cli`
 
 ```bash
 cd ~/code/bgremove-cli
-make install
+just install
 ```
 
 ## Help

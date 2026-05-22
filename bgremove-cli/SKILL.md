@@ -19,7 +19,7 @@ The installed command is produced from that project with:
 
 ```bash
 cd ~/code/bgremove-cli
-make install
+just install
 ```
 
 Do not edit `~/.local/bin/bgremove` directly. Modify the source project, reinstall, and test.
@@ -95,8 +95,8 @@ When the user asks to modify, rebuild, or reproduce the CLI:
 
 ```bash
 cd ~/code/bgremove-cli
-make test
-make install
+just test
+just install
 ```
 
 5. Smoke test on a small image or with `bgremove --help`.
@@ -107,15 +107,15 @@ If `bgremove` is missing, run:
 
 ```bash
 cd ~/code/bgremove-cli
-make install
+just install
 ```
 
 If dependencies drift, refresh and reinstall:
 
 ```bash
 cd ~/code/bgremove-cli
-uv lock
-make install
+just lock
+just install
 ```
 
 If quality is unexpectedly worse, verify the model is still the default `birefnet-portrait` and not `birefnet-general-lite`.
