@@ -41,16 +41,17 @@ Do not treat the following as operational:
 Use context already present before asking questions. Resolve, when possible:
 
 1. the target issue or epic;
-2. a branch name consistent with repository conventions;
-3. the base ref, defaulting to Worktrunk `@` when the current worktree is the intended source;
-4. whether the current Pi conversation should be forked — default to yes for this workflow;
-5. whether the current session is already in an appropriate non-default worktree.
+2. the repository that owns the files and issue;
+3. a branch name consistent with repository conventions;
+4. the base ref, defaulting to Worktrunk `@` when the current worktree is the intended source;
+5. whether the current Pi conversation should be forked — default to yes for this workflow;
+6. whether the current session is already in an appropriate non-default worktree.
 
 Ask one concise question only when a decision cannot be inferred safely. Prefer a concrete proposal:
 
-> Je propose `story/1265-surrealist-package` depuis `@`, avec fork de cette session. Veux-tu que je le crée ?
+> Je propose `story/1265-surrealist-package` depuis `@` dans `~/code/infra`, avec fork de cette session. Veux-tu que je le crée ?
 
-After explicit approval, call `worktree_fork` with `userApproved: true`, the agreed branch/base, and a concrete reason.
+When the issue belongs to another repository, or the session cwd is bare/non-worktree, include the exact repository in the proposal. After explicit approval, call `worktree_fork` with `userApproved: true`, the agreed branch/base/repository, and a concrete reason. Pass `repositoryPath` instead of asking the user to relaunch Pi from another directory.
 
 ## Route B — proactive recommendation for sensitive work
 
@@ -107,7 +108,7 @@ Distinguish these states strictly:
 3. **Approved** — the user says yes or directly instructs creation with sufficient details; call `worktree_fork`.
 4. **Smoke-approved** — the user explicitly requests a smoke test; call `worktree_fork_smoke`.
 
-Ambiguous acknowledgements such as "ok", when several proposals are active, require a short confirmation of the exact branch/base before tool use.
+Ambiguous acknowledgements such as "ok", when several proposals are active, require a short confirmation of the exact branch/base/repository before tool use.
 
 ## Tool delegation
 
@@ -118,6 +119,7 @@ worktree_fork
 - branch: agreed branch name
 - base: agreed base or @
 - windowName: optional concise tmux name
+- repositoryPath: exact approved repository path when different from the session cwd
 - reason: concrete isolation rationale
 - userApproved: true
 ```
@@ -141,7 +143,7 @@ Before recommending or calling a tool, verify:
 
 - [ ] The request is operational or the work meets the sensitive-work threshold.
 - [ ] The current checkout is not already the right worktree.
-- [ ] The branch and base are known or one concise clarification was asked.
+- [ ] The branch, base, and owning repository are known or one concise clarification was asked.
 - [ ] The rationale is specific to the actual epic or issue.
 - [ ] A normal creation has explicit approval.
 - [ ] The selected tool matches normal creation versus smoke testing.
