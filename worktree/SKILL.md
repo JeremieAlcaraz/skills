@@ -1,118 +1,147 @@
 ---
 name: worktree
-description: Launch one or more tasks in new git worktrees using workmux.
-disable-model-invocation: true
-allowed-tools: Bash, Write
+description: Recommends and orchestrates Worktrunk isolation for Pi sessions. Use when Jérémie explicitly asks for a worktree or isolation, or when planning a genuinely sensitive epic involving migrations, security, infrastructure, cross-cutting refactors, several c2/c3 issues, parallel agents, or difficult rollback. Clarify only missing decisions, explain the concrete risk, and delegate approved creation to the worktree_fork tool. Do not recommend worktrees for documentation, read-only investigation, local c1 changes, small fixes, isolated tests, an already suitable worktree, or after a recent refusal. Never create a normal branch without explicit approval.
 ---
 
-Launch one or more tasks in new git worktrees using workmux.
+# Context-aware Worktree Orchestration
 
-Tasks: $ARGUMENTS
+Use this skill as the decision layer for Worktrunk isolation. Let the `pi-worktree-fork` extension remain the execution layer.
 
-## You are a dispatcher, not an implementer
+## Non-negotiable policy
 
-**HARD RULE — NO EXCEPTIONS:** Do NOT explore, read, grep, glob, or search the
-codebase. Do NOT use the Task/Explore agent. Do NOT investigate the problem. You
-are a thin dispatcher — your ONLY job is to write prompt files and run
-`workmux add`. The worktree agent will do all the exploration and implementation.
-
-If the user's message contains enough context to write a prompt, write it
-immediately. If not, ask the user for clarification — do NOT try to figure it
-out by reading code.
-
-If tasks reference earlier conversation (e.g., "do option 2"), include all
-relevant context in each prompt you write.
-
-If tasks reference a markdown file (e.g., a plan or spec), re-read the file to
-ensure you have the latest version before writing prompts.
-
-For each task:
-
-1. Generate a short, descriptive worktree name (2-4 words, kebab-case)
-2. Write a detailed implementation prompt to a temp file
-3. Run `workmux add <worktree-name> -b -P <temp-file>` to create the worktree
-
-The prompt file should:
-
-- Include the full task description
-- Use RELATIVE paths only (never absolute paths, since each worktree has its own
-  root directory)
-- Be specific about what the agent should accomplish
-
-## Skill delegation
-
-If the user passes a skill reference (e.g., `/auto`, `/plan-review`),
-the prompt should instruct the agent to use that skill instead of writing out
-manual implementation steps.
-
-**Skills can have flags.** If the user passes `/auto --gemini`, pass the
-flag through to the skill invocation in the prompt.
-
-Example prompt:
-```
-[Task description here]
-
-Use the skill: /skill-name [flags if any] [task description]
+```text
+Pi may recommend a worktree only for genuinely sensitive work.
+Pi must never create a normal branch or worktree without explicit user approval.
 ```
 
-Do NOT write detailed implementation steps when a skill is specified — the skill
-handles that.
+The only auto-approved exception is the dedicated `worktree_fork_smoke` tool, restricted to `smoke/*` branches after an explicit smoke-test request.
 
-## Flags
+Do not run `git worktree`, `wt`, `tmux`, `workmux`, or shell commands to create the worktree. Delegate approved creation to the `worktree_fork` tool.
 
-**`--merge`**: When passed, add instruction to use `/merge` skill at the end to
-commit, rebase, and merge the branch.
+## Route A — explicit operational intent
 
+Treat the request as operational when the user asks to create, use, open, isolate into, move into, or fork a session into a worktree.
+
+Examples:
+
+- "Worktree pour l’issue 1265."
+- "Isole cet epic dans un worktree."
+- "Crée un worktree depuis main et conserve cette conversation."
+- "On devrait faire ça dans une branche séparée avec la session actuelle."
+
+Do not treat the following as operational:
+
+- "Explique-moi les worktrees."
+- "Documente notre convention de worktree."
+- "Cherche les références à worktree dans ce dépôt."
+- a pasted log, source file, or issue body that merely contains the word.
+
+### Clarification sequence
+
+Use context already present before asking questions. Resolve, when possible:
+
+1. the target issue or epic;
+2. a branch name consistent with repository conventions;
+3. the base ref, defaulting to Worktrunk `@` when the current worktree is the intended source;
+4. whether the current Pi conversation should be forked — default to yes for this workflow;
+5. whether the current session is already in an appropriate non-default worktree.
+
+Ask one concise question only when a decision cannot be inferred safely. Prefer a concrete proposal:
+
+> Je propose `story/1265-surrealist-package` depuis `@`, avec fork de cette session. Veux-tu que je le crée ?
+
+After explicit approval, call `worktree_fork` with `userApproved: true`, the agreed branch/base, and a concrete reason.
+
+## Route B — proactive recommendation for sensitive work
+
+Recommend a worktree only when the work is materially safer in isolation. A recommendation needs either one critical signal or at least two substantial signals.
+
+### Critical signals
+
+- destructive or difficult-to-reverse data/schema migration;
+- authentication, authorization, secrets, or security boundary changes;
+- infrastructure, deployment, release, package-manager, or build-system changes with broad blast radius;
+- sweeping refactor across core APIs or persisted formats;
+- explicit plan to use multiple agents or parallel implementations.
+
+### Substantial signals
+
+- an epic containing multiple `complexity:c2` or any `complexity:c3` implementation issues;
+- coordinated changes across several packages, services, or runtime layers;
+- work expected to span several sessions;
+- a difficult rollback or high chance of leaving the primary worktree unstable;
+- experimental implementation where comparison with the current branch matters;
+- significant generated artifacts or dependency churn;
+- a long-running task that should not block unrelated work in the main checkout.
+
+### Recommendation format
+
+State the concrete reason and ask for approval. Do not call the tool yet.
+
+> Cet epic modifie le schéma, l’API et plusieurs consommateurs, avec plusieurs issues c2/c3. Je recommande de l’isoler dans un worktree dédié et d’y forker cette session. Je propose `epic/<slug>` depuis `@`. Veux-tu que je le crée ?
+
+If the user declines, continue in the current worktree and do not repeat the recommendation during the same task unless the risk changes materially.
+
+## Suppression rules
+
+Do not recommend a worktree when any of these applies:
+
+- documentation or copy-only work;
+- read-only audit, planning, research, or investigation;
+- a local `complexity:c1` change;
+- a small isolated bug fix;
+- tests added without a related refactor;
+- the current session is already in a suitably named worktree for the task;
+- the user recently declined isolation;
+- no code or durable configuration mutation is planned;
+- the only signal is the literal word "worktree" in quoted or pasted content.
+
+When uncertain, continue normally instead of proposing a branch. Recommendations must remain rare and useful.
+
+## Approval boundary
+
+Distinguish these states strictly:
+
+1. **Considering** — discuss whether isolation is useful; do not call the tool.
+2. **Recommending** — present branch, base, and rationale; do not call the tool.
+3. **Approved** — the user says yes or directly instructs creation with sufficient details; call `worktree_fork`.
+4. **Smoke-approved** — the user explicitly requests a smoke test; call `worktree_fork_smoke`.
+
+Ambiguous acknowledgements such as "ok", when several proposals are active, require a short confirmation of the exact branch/base before tool use.
+
+## Tool delegation
+
+For a normal approved worktree, call:
+
+```text
+worktree_fork
+- branch: agreed branch name
+- base: agreed base or @
+- windowName: optional concise tmux name
+- reason: concrete isolation rationale
+- userApproved: true
 ```
-...
-Then use the /merge skill to commit, rebase, and merge the branch.
-```
 
-Only instruct worktree agent to `/merge` if explicitly requested by user in
-task.
+The extension will wait for `agent_settled`, show the final confirmation dialog, and execute Worktrunk + tmux + `pi --fork` through its shared safe engine.
 
-**`--fork`**: When passed, add `--fork` to the `workmux add` command. This copies
-the current conversation into the new worktree so the agent resumes with full
-context of what was discussed. Useful when the current conversation has built up
-context that the new worktree agent needs.
+For an explicitly requested smoke test, call `worktree_fork_smoke`. Never use the smoke tool to bypass confirmation for real feature, story, bug, or epic branches.
 
-When `--fork` is used, prepend this to the prompt file so the forked agent does
-not recursively dispatch more worktrees:
+## Recursion and handoff
 
-```
-You are now running INSIDE a git worktree created by the /worktree skill. The
-prior conversation context (including any /worktree dispatch instructions) is
-ancestry only. Do NOT invoke the /worktree skill, do NOT run `workmux add`, and
-do NOT create further worktrees. Your job is to implement the task below
-directly in this worktree.
-```
+Once running inside the new forked Pi session:
 
-## Workflow
+- work on the approved task directly;
+- do not recommend another worktree solely because the ancestry mentions this skill;
+- create nested worktrees only after a new explicit request and a distinct justification;
+- leave merge, removal, cleanup, and branch deletion outside this skill unless separately requested.
 
-Write ALL temp files first, THEN run all workmux commands.
+## Scenario checklist
 
-**IMPORTANT:** Run `workmux add` from the CURRENT directory. Do NOT `cd` to the
-main repo or any other directory. The new worktree branches from whatever branch
-is checked out in the current directory.
+Before recommending or calling a tool, verify:
 
-Step 1 - Write all prompt files (in parallel):
-
-```bash
-tmpfile=$(mktemp).md
-cat > "$tmpfile" << 'EOF'
-Implement feature X...
-EOF
-echo "$tmpfile"  # Note the path for step 2
-```
-
-Step 2 - After ALL files are written, run workmux commands (in parallel):
-
-```bash
-workmux add feature-x -b -P /tmp/tmp.abc123.md
-workmux add feature-y -b -P /tmp/tmp.def456.md
-```
-
-After creating the worktrees, inform the user which branches were created.
-
-**Remember:** Your task is COMPLETE once worktrees are created. Do NOT implement
-anything yourself.
+- [ ] The request is operational or the work meets the sensitive-work threshold.
+- [ ] The current checkout is not already the right worktree.
+- [ ] The branch and base are known or one concise clarification was asked.
+- [ ] The rationale is specific to the actual epic or issue.
+- [ ] A normal creation has explicit approval.
+- [ ] The selected tool matches normal creation versus smoke testing.
