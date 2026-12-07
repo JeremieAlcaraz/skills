@@ -30,6 +30,12 @@ description: Publie (ou met à jour) la copie publique filtrée d'un repo Gitea 
 
 Modèle complet : `~/dotfiles/.showcase/`.
 
+## État de toutes les vitrines
+
+`just -f ~/code/github-showcases/justfile status` : chaque repo local avec `.showcase/`, sa visibilité
+GitHub, son dernier commit publié et le dernier run Gitea. Le repo Gitea privé
+`github-showcases` garde aussi la matrice de décision et la matrice de tests (`just test`).
+
 ## Ajouter un repo
 
 1. Choisir le contenu : lister l'arborescence, proposer l'allowlist à l'utilisateur
@@ -62,7 +68,7 @@ Modèle complet : `~/dotfiles/.showcase/`.
 
 - `op://agents/github-full-access/token` : fine-grained, *All repositories*, *Contents* RW.
   Lu par le service account `agents` (skill `one-password`), jamais affiché.
-- Après une rotation : `bash ~/Downloads/grok-builders-github/scripts/set-showcase-token.sh`
+- Après une rotation : `just -f ~/code/github-showcases/justfile token`
   (repose le secret Gitea et lance une publication de test).
 
 ## Dépannage
