@@ -1,6 +1,6 @@
 ---
 name: github-showcase
-description: Publie (ou met à jour) la copie publique filtrée d'un repo Gitea sur GitHub, avec son vrai historique, et la garde synchronisée à chaque push. À utiliser pour « mettre un repo sur GitHub », ajouter une vitrine, corriger un scan bloqué ou dépanner la synchro Gitea → GitHub. Ne pas utiliser pour développer sur GitHub : le travail se fait toujours sur Gitea.
+description: "Publie (ou met à jour) la copie publique filtrée d'un repo Gitea sur GitHub, avec son vrai historique, et la garde synchronisée à chaque push. À utiliser pour « mettre un repo sur GitHub », ajouter une vitrine, corriger un scan bloqué ou dépanner la synchro Gitea → GitHub. Ne pas utiliser pour développer sur GitHub : le travail se fait toujours sur Gitea."
 ---
 
 # Vitrines GitHub (Gitea → GitHub, sens unique)
